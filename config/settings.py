@@ -2,7 +2,9 @@ from pathlib import Path
 from datetime import timedelta
 import sys
 import io
+import os
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+from celery.schedules import crontab
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -35,6 +37,8 @@ INSTALLED_APPS = [
     'lms',
     'rest_framework_simplejwt',
     'drf_yasg',
+    'django_celery_beat',
+    'django_celery_results',
 ]
 
 AUTH_USER_MODEL = 'users.User'
@@ -152,5 +156,22 @@ SWAGGER_SETTINGS = {
     }
 }
 
-import os
+
 os.environ["PYTHONIOENCODING"] = "utf-8"
+
+CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+
+
+CELERY_RESULT_BACKEND = 'django-db'
+
+
+CELERY_TIMEZONE = TIME_ZONE
+
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+
+CELERY_BEAT_SCHEDULE = {
+    'block-inactive-users-every-night': {
+        'task': 'lms.tasks.block_inactive_users', # Путь к задаче
+        'schedule': crontab(hour=3, minute=0),    # Запускать каждый день в 3 часа ночи
+    },
+}
